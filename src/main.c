@@ -1,8 +1,9 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <sys/types.h>
+#include <stdint.h>
 #include "wav.h"
 #include "render.h"
+#include "audio.h"
 
 void write_ppm(const char* filename, pixel_t* frame, size_t width, size_t height) {
     FILE* f = fopen(filename, "wb");
@@ -39,15 +40,14 @@ int main() {
 	printf("Data offset: %u\n", input_info.data_offset);
 
 	// Reading audio frame by frame
-	int total_samples = 0, read_samples = 0;
-	uint16_t *buffer = malloc(4096 * sizeof(uint16_t));
-	size_t fsize, remaining;
+	int read_samples = 0;
+	int16_t buffer[4096];
 
-	fseek(input, 0, SEEK_END);
-	fsize = ftell(input);
+	pixel_t frame[640 * 480];
+	char out_ppm_path[sizeof("tests/out-000000.ppm")] = {0};
 
-	for (int i = 0; read_samples < input_info.data_size; i++) {
-		read_samples = wav_get_frame(input, input_info, 24, i, buffer, 4096 * sizeof(uint16_t));
+	for (size_t i = 0;; i++) {
+		read_samples = wav_get_frame(input, input_info, 24, i, buffer, sizeof(buffer));
 		if (read_samples == 0) {
 			printf("Done reading.\n");
 			break;
@@ -56,19 +56,20 @@ int main() {
 			printf("Some error occured. Return value: %d.\n", read_samples);
 			break;
 		}
-		total_samples += read_samples;
-		remaining = fsize - ftell(input);
-		printf("Read %d bytes. %d bytes in total. %lu many bytes left in the file.\n", read_samples * input_info.block_align, total_samples * input_info.block_align, remaining);
+
+		double pcm[read_samples];
+		double levels[read_samples / 2 + 1];
+		pcm16_to_double(buffer, pcm, read_samples);
+		log_power_stft(pcm, read_samples, levels);
+
+		render_frame(levels, sizeof(levels)/sizeof(double), frame, 640, 480);
+		
+		sprintf(out_ppm_path, "tests/out-%zu.ppm", i);
+		write_ppm(out_ppm_path, frame, 640, 480);
+
+		printf("Frame %zu processed (%s).\n", i, out_ppm_path);
 	}
 
-	free(buffer);
-
-	// Testing render.c
-	pixel_t frame[640 * 480];
-	double levels[] = {-75.0, -70.0, -55.0, -30.0, -15.0, -10.0, -20.0, -45.0, -60.0, -33.0, -20.0, -19.0, -70.0, -60.0, -60.0, -80.0};
-	render_frame(levels, sizeof(levels)/sizeof(double), frame, 640, 480);
-	write_ppm("tests/out.ppm", frame, 640, 480);
-	printf("Wrote image to out.ppm\n");
 
 	return 0;
 }
