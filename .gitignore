@@ -1,0 +1,4 @@
+.git/
+obj/
+spectrify
+tests/*.ppm

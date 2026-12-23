@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <stddef.h>
 
-typedef struct {
+typedef struct __attribute__((packed)) {
 	uint8_t r,g,b;
 } pixel_t;
 
