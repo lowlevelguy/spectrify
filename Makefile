@@ -4,17 +4,17 @@ CFLAGS=-I$(SRCDIR) -g -DDEBUG_MODEc -Wall -Werror -Wpedantic -fsanitize=address 
 LDFLAGS=-lfftw3 -lm
 
 ODIR=obj
-_OBJ=main.o wav.o render.o
+_OBJ=main.o wav.o render.o audio.o
 OBJ=$(patsubst %,$(ODIR)/%,$(_OBJ))
 
-_DEPS=wav.h render.h
+_DEPS=wav.h render.h audio.h
 DEPS=$(patsubst %,$(SRCDIR)/%,$(_DEPS))
 
 $(ODIR)/%.o: $(SRCDIR)/%.c $(DEPS)
 	$(CC) -c -o $@ $< $(CFLAGS)
 
 spectrify: $(OBJ)
-	$(CC) -o $@ $^ $(CFLAGS)
+	$(CC) -o $@ $^ $(CFLAGS) $(LDFLAGS)
 
 .PHONY: clean
 
